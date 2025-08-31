@@ -1,0 +1,30 @@
+@page "/events/{Id:int}/attendance"
+@inject IAttendanceService Attendance
+@inject IUserService UserService
+
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+  private List<int> attendeesIds = new();
+  private List<EventEase.Models.UserModel> attendees = new();
+
+  protected override async Task OnInitializedAsync()
+  {
+    attendeesIds = await Attendance.GetAttendeesAsync(Id);
+    var users = await UserService.GetAllAsync();
+    attendees = users.Where(u => attendeesIds.Contains(u.Id)).ToList();
+  }
+}
+
+<h3>Attendees</h3>
+@if (!attendees.Any()) { <p>No attendees yet.</p>}
+else
+{
+  <ul>
+    @foreach (var a in attendees)
+    {
+      <li>@a.Name (@a.Email)</li>
+    }
+  </ul>
+}

@@ -1,0 +1,54 @@
+
+@page "/register"
+@using EventEase.Models
+@inject IUserService UserService
+@inject ISessionService Session
+@inject NavigationManager Nav
+
+<h3>Register / Login</h3>
+
+@if (message != null)
+{
+  <div class="alert alert-info">@message</div>
+}
+
+<EditForm Model="model" OnValidSubmit="HandleValidSubmit">
+  <DataAnnotationsValidator />
+  <ValidationSummary />
+  <div class="mb-2">
+    <label>Name</label>
+    <InputText class="form-control" @bind-Value="model.Name" />
+    <ValidationMessage For="@(() => model.Name)" />
+  </div>
+  <div class="mb-2">
+    <label>Email</label>
+    <InputText class="form-control" @bind-Value="model.Email" />
+    <ValidationMessage For="@(() => model.Email)" />
+  </div>
+  <button type="submit" class="btn btn-primary">Register / Login</button>
+</EditForm>
+
+@code {
+  private UserModel model = new();
+  private string? message;
+
+  private async Task HandleValidSubmit()
+  {
+    // if exists, login; else create
+    var existing = await UserService.GetByEmailAsync(model.Email);
+    if (existing != null)
+    {
+      await Session.SetCurrentUserAsync(existing);
+      message = $"Welcome back, {existing.Name}!";
+    }
+    else
+    {
+      var created = await UserService.CreateAsync(model);
+      await Session.SetCurrentUserAsync(created);
+      message = $"Registered and logged in as {created.Name}";
+    }
+    // redirect to events after short delay (or immediate)
+    await Task.Delay(300);
+    Nav.NavigateTo("/events");
+  }
+}

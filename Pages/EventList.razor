@@ -1,0 +1,40 @@
+@page "/events"
+@using EventEase.Models
+@using EventEase.Components;
+@inject IEventService EventService
+@inject NavigationManager Nav
+
+<h3>Events</h3>
+
+@if (events is null)
+{
+  <p>Loading…</p>
+}
+else
+{
+  <Virtualize Items="@events" ItemSize="90">
+    <ItemContent Context="ev">
+      <EventCard @key="ev.Id" Event="@ev" EventChanged="OnEventUpdated" OnDetails="GoToDetails" OnRegister="GoToRegister" />
+    </ItemContent>
+  </Virtualize>
+}
+
+@code {
+  private List<EventModel>? events;
+
+  protected override async Task OnInitializedAsync()
+  {
+    events = await EventService.GetAllAsync();
+  }
+
+  private void GoToDetails(int id) => Nav.NavigateTo($"/events/{id}");
+  private void GoToRegister(int id) => Nav.NavigateTo($"/events/{id}/register");
+
+  private async Task OnEventUpdated(EventModel updated)
+  {
+    await EventService.SaveAsync(updated);
+    var idx = events.FindIndex(e => e.Id == updated.Id);
+    if (idx >= 0) events[(int)idx] = updated;
+    StateHasChanged();
+  }
+}

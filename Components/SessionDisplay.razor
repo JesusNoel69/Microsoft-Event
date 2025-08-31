@@ -1,0 +1,35 @@
+@inject ISessionService Session
+@inject NavigationManager Nav
+
+<div class="session-display">
+  @if (user == null)
+  {
+    <a href="/register">Login / Register</a>
+  }
+  else
+  {
+    <span>Hello, @user.Name</span>
+    <button class="btn btn-link" @onclick="Logout">Logout</button>
+  }
+</div>
+
+@code {
+  private EventEase.Models.UserModel? user;
+
+  protected override async Task OnInitializedAsync()
+  {
+    user = await Session.GetCurrentUserAsync();
+  }
+
+  protected override async Task OnParametersSetAsync()
+  {
+    // refresh on parameter updates
+    user = await Session.GetCurrentUserAsync();
+  }
+
+  private async Task Logout()
+  {
+    await Session.ClearAsync();
+    Nav.NavigateTo("/events");
+  }
+}

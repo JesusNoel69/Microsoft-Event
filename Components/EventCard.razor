@@ -1,0 +1,69 @@
+@using EventEase.Models
+@using Microsoft.AspNetCore.Components.Forms
+
+<EditForm EditContext="@editContext" OnValidSubmit="HandleValidSubmit">
+  <DataAnnotationsValidator />
+  <ValidationSummary />
+
+  <div class="card p-3 mb-3">
+    <h5 class="mb-2">@DisplayTitle</h5>
+
+    <div class="mb-2">
+      <label class="form-label">Event name</label>
+      <InputText @bind-Value="Event.Name" class="form-control" />
+      <ValidationMessage For="@(() => Event.Name)" />
+    </div>
+
+    <div class="mb-2">
+      <label class="form-label">Date</label>
+      <InputDate @bind-Value="Event.Date" class="form-control" />
+      <ValidationMessage For="@(() => Event.Date)" />
+    </div>
+
+    <div class="mb-2">
+      <label class="form-label">Location</label>
+      <InputText @bind-Value="Event.Location" class="form-control" />
+      <ValidationMessage For="@(() => Event.Location)" />
+    </div>
+
+    <div class="mt-2">
+      <button type="button" class="btn btn-primary me-2" @onclick="OnDetailsClicked">Details</button>
+      <button type="submit" class="btn btn-success me-2" disabled="@(!editContext.Validate())">Save</button>
+      <button type="button" class="btn btn-outline-secondary" @onclick="OnRegisterClicked">Register</button>
+    </div>
+  </div>
+</EditForm>
+
+@code {
+  [Parameter] public EventModel Event { get; set; } = new EventModel();
+  [Parameter] public EventCallback<EventModel> EventChanged { get; set; }
+  [Parameter] public EventCallback<int> OnDetails { get; set; }
+  [Parameter] public EventCallback<int> OnRegister { get; set; }
+
+  private EditContext editContext = null!;
+
+  protected override void OnParametersSet()
+  {
+    editContext = new EditContext(Event ?? new EventModel());
+  }
+
+  private string DisplayTitle => string.IsNullOrWhiteSpace(Event?.Name) ? "New event" : Event.Name;
+
+  private async Task HandleValidSubmit()
+  {
+    if (editContext.Validate())
+    {
+      await EventChanged.InvokeAsync(Event);
+    }
+  }
+
+  private async Task OnDetailsClicked()
+  {
+    if (OnDetails.HasDelegate) await OnDetails.InvokeAsync(Event.Id);
+  }
+
+  private async Task OnRegisterClicked()
+  {
+    if (OnRegister.HasDelegate) await OnRegister.InvokeAsync(Event.Id);
+  }
+}

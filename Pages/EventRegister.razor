@@ -1,0 +1,79 @@
+@page "/events/{Id:int}/register"
+@using EventEase.Models
+@inject IEventService EventService
+@inject ISessionService Session
+@inject IAttendanceService Attendance
+@inject NavigationManager Nav
+
+@code {
+  [Parameter] public int Id { get; set; }
+  private EventModel? current;
+  private string attendeeName = "";
+  private bool loading = true;
+  private bool alreadyRegistered = false;
+  private string? message;
+
+  protected override async Task OnInitializedAsync()
+  {
+    current = await EventService.GetByIdAsync(Id);
+    loading = false;
+    var user = await Session.GetCurrentUserAsync();
+    if (user != null)
+    {
+      alreadyRegistered = await Attendance.IsRegisteredAsync(Id, user.Id);
+    }
+  }
+
+  private async Task SubmitRegistration()
+  {
+    var user = await Session.GetCurrentUserAsync();
+    if (user == null)
+    {
+      // show message to prompt login / register
+      message = "Please register or login before registering for the event.";
+      return;
+    }
+    if (await Attendance.IsRegisteredAsync(Id, user.Id))
+    {
+      message = "You are already registered for this event.";
+      alreadyRegistered = true;
+      return;
+    }
+
+    await Attendance.RegisterAttendanceAsync(Id, user.Id);
+    message = $"Thanks {user.Name}, you are registered!";
+    alreadyRegistered = true;
+  }
+}
+
+@if (loading) { <p>Loading…</p> }
+else if (current == null)
+{
+  <div class="alert alert-warning">Event not found. <a href="/events">See events</a></div>
+}
+else
+{
+  <h3>Register for @current.Name</h3>
+
+  <div class="mb-2">
+    @if (!Session.IsAuthenticated)
+    {
+      <div class="alert alert-info">You must <a href="/register">register/login</a> before registering for events.</div>
+    }
+    else if (alreadyRegistered)
+    {
+      <div class="alert alert-success">You are already registered for this event.</div>
+    }
+    else
+    {
+      <div>
+        <button class="btn btn-success" @onclick="SubmitRegistration">Register as current user</button>
+      </div>
+    }
+
+    @if (message != null)
+    {
+      <div class="mt-2 alert alert-info">@message</div>
+    }
+  </div>
+}

@@ -1,0 +1,39 @@
+@page "/events/{Id:int}"
+@using EventEase.Models
+@inject IEventService EventService
+@inject NavigationManager Nav
+
+@code {
+  [Parameter] public int Id { get; set; }
+  private EventModel? current;
+  private bool loading = true;
+
+  protected override async Task OnInitializedAsync()
+  {
+    current = await EventService.GetByIdAsync(Id);
+    loading = false;
+  }
+  private void GoToRegister()
+  {
+    if (current is not null)
+    {
+      Nav.NavigateTo($"/events/{current.Id}/register");
+    }
+  }
+}
+
+@if (loading) { <p>Loading…</p> }
+else if (current == null)
+{
+  <div class="alert alert-warning">
+    Event not found. <a href="/events">Ver lista de eventos</a>
+  </div>
+}
+else
+{
+  <h3>@current.Name</h3>
+  <p><strong>Date:</strong> @current.Date.ToString("D")</p>
+  <p><strong>Location:</strong> @current.Location</p>
+
+  <button class="btn btn-primary" @onclick="GoToRegister">Register</button>
+}
